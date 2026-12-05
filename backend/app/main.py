@@ -1,18 +1,23 @@
 
 from fastapi import FastAPI
 
+from backend.app.core.config import get_settings
+
+settings = get_settings()
+
 app = FastAPI(
-    title="Webhook Integration Engine",
-    description="A reliable and secure webhook delivery platform.",
-    version="0.1.0",
+    title=settings.APP_NAME,
+    description=settings.APP_DESCRIPTION,
+    version=settings.APP_VERSION,
+    debug=settings.DEBUG,
 )
 
 
 @app.get("/")
 async def root():
     return {
-        "service": "Webhook Integration Engine",
-        "version": "0.1.0",
+        "service": settings.APP_NAME,
+        "version": settings.APP_VERSION,
     }
 
 
