@@ -8,11 +8,16 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.exception_handlers import (
+    register_exception_handlers,
+)
+from backend.app.api.v1.router import api_router
 from backend.app.core.config import get_settings
 from backend.app.db.session import engine, get_db
 
 
 settings = get_settings()
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,6 +38,14 @@ app = FastAPI(
 )
 
 
+# Register global exception handlers
+register_exception_handlers(app)
+
+
+# Register versioned API routes
+app.include_router(api_router)
+
+
 @app.get("/")
 async def root():
     return {
@@ -43,7 +56,9 @@ async def root():
 
 @app.get("/health", tags=["Health"])
 async def health_check():
-    return {"status": "healthy"}
+    return {
+        "status": "healthy",
+    }
 
 
 @app.get("/health/ready", tags=["Health"])
@@ -52,11 +67,13 @@ async def readiness_check(
 ):
     try:
         await db.execute(text("SELECT 1"))
+
     except (SQLAlchemyError, OSError, TimeoutError) as exc:
         logger.warning(
             "Database readiness check failed: %s",
             type(exc).__name__,
         )
+
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database unavailable",
